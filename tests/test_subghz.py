@@ -380,3 +380,28 @@ class TestCommandBuilding:
         write_calls = mock_transport.write.call_args_list
         cmd_sent = write_calls[0][0][0].decode()
         assert "001234" in cmd_sent  # Zero-padded
+
+
+class TestCommandRejectsControlChars:
+    """command() must never forward CLI line-editing characters to the Flipper."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("ctrl", ["\x7f", "\x08", "\x03", "\x1b", "\x15", "\t"])
+    async def test_command_rejects_control_chars(self, mock_protocol, mock_transport, ctrl):
+        ir = FlipperIR("/dev/ttyACM0")
+        ir._protocol = mock_protocol
+        ir._transport = mock_transport
+
+        with pytest.raises(ValueError, match="forbidden control characters"):
+            await ir.command(f"subghz tx_from_file /ext/{ctrl * 25}vibro 1 0")
+        mock_transport.write.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_send_subghz_from_file_rejects_backspace_injection(self, mock_protocol, mock_transport):
+        ir = FlipperIR("/dev/ttyACM0")
+        ir._protocol = mock_protocol
+        ir._transport = mock_transport
+
+        with pytest.raises(ValueError, match="forbidden control characters"):
+            await ir.send_subghz_from_file("/ext/" + "\x7f" * 25 + "vibro", repeat=1, antenna=0)
+        mock_transport.write.assert_not_called()

@@ -89,3 +89,10 @@ def test_parse_subghz_file_command_rejects_whitespace_path():
 def test_parse_subghz_file_command_key_value_includes_original_reason():
     with pytest.raises(ValueError, match="missing '='"):
         parse_subghz_file_command("subghz-file:path=/ext/subghz/test.sub,repeat")
+
+
+@pytest.mark.parametrize("ctrl", ["\x7f", "\x08", "\x03", "\x1b", "\x15"])
+def test_parse_subghz_file_command_rejects_control_chars(ctrl):
+    # Line-editing keys would let the path rewrite the Flipper CLI command line.
+    with pytest.raises(ValueError, match="control characters"):
+        parse_subghz_file_command(f"subghz-file:path=/ext/{ctrl * 25}vibro,repeat=1")

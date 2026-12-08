@@ -108,7 +108,7 @@ def parse_subghz_file_command(code):
 
     if not is_subghz_storage_path(path):
         raise ValueError('Sub-GHz file path must start with "/ext/"')
-    if any(ch.isspace() for ch in path) or "\x00" in path:
+    if any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7F for ch in path):
         raise ValueError("Sub-GHz file path must not contain whitespace or control characters")
     if repeat <= 0:
         raise ValueError("Sub-GHz repeat must be positive")
