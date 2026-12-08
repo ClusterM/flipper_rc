@@ -11,6 +11,16 @@ _LOGGER = logging.getLogger(__name__)
 def _is_supported_subghz_path(path):
     return isinstance(path, str) and path.startswith("/ext/")
 
+
+def _has_control_chars(text):
+    """Return True if text contains ASCII control characters (incl. DEL).
+
+    The Flipper CLI interprets these as line-editing keys (backspace, Ctrl-C,
+    escape sequences for cursor movement and history), so letting them through
+    would allow a caller to rewrite the command line that is actually executed.
+    """
+    return any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text)
+
 class FlipperIR:
     def __init__(self, port, default_timeout=10):
         """
@@ -198,7 +208,7 @@ class FlipperIR:
         """
         if not isinstance(cmd, str):
             raise ValueError("CLI command must be a string")
-        if "\n" in cmd or "\r" in cmd or "\x00" in cmd:
+        if _has_control_chars(cmd):
             raise ValueError("CLI command contains forbidden control characters")
 
         _LOGGER.debug("Sending command: %s", cmd.strip())
@@ -319,7 +329,7 @@ class FlipperIR:
         """Send Sub-GHz transmission from saved Flipper SD card file."""
         if not _is_supported_subghz_path(path):
             raise ValueError('Sub-GHz file path must start with "/ext/"')
-        if "\n" in path or "\r" in path or "\x00" in path:
+        if _has_control_chars(path):
             raise ValueError("Sub-GHz file path contains forbidden control characters")
         if int(repeat) <= 0:
             raise ValueError("Sub-GHz repeat must be positive")
